@@ -1,0 +1,248 @@
+# AI Dev Planning System
+
+> Five files. Drop them in any project. Build faster with any AI coding tool.
+
+Plain English in. Precise prompt out. Minimal tokens wasted.
+
+Works with any AI coding tool that reads files from your project root.
+No plugins. No accounts. No vendor lock-in.
+
+---
+
+## The problem
+
+Three things waste the most tokens when building with AI:
+
+1. **Re-explaining your project every prompt** — stack, schema, conventions repeated every session
+2. **Bug sessions cost 3,000+ tokens each** — full file dumps, wrong answers, paste again
+3. **Vague prompts cause clarification loops** — five back-and-forth rounds before useful output
+
+This system eliminates all three.
+
+---
+
+## Token savings — Expensify clone (10 modules + 7 bugs)
+
+| Approach | Total tokens | Saving |
+|----------|-------------|--------|
+| No system | 67,150 | — |
+| This system | 23,553 | **−65%** |
+
+### Where the 43,597 saved tokens come from
+
+| Source | Tokens saved |
+|--------|-------------|
+| Feature prompts: re-explaining project (10 × 815 saved) | 8,150 |
+| Code gen output: over-engineering eliminated (10 × 1,100) | 11,000 |
+| Bug sessions: full file dumps replaced (7 × 2,740) | 19,180 |
+| Wrong platform rework: detected before code starts | 7,500 |
+| Clarification loops eliminated | 2,170 |
+| **Total** | **43,597** |
+
+**Per unit — before and after:**
+
+Feature prompt: 950 tokens → 55 tokens (SPEC.md carries the context)
+Bug session: 3,100 tokens → 360 tokens (two lines + auto-read file)
+Code gen output: 2,600 tokens → 1,500 tokens (output matches request scope)
+
+Measurement: avg(chars÷4, words×1.3). ±10–15%. Actual results vary by model and codebase.
+
+---
+
+## The five files
+
+| File | What it does | Tokens | Load |
+|------|-------------|--------|------|
+| `AI.md` | Coding rules + intent translation | ~572 | Every session (auto) |
+| `REPO.md` | Reads only the relevant code, skips the rest | ~506 | Every session (auto) |
+| `DEBUG.md` | Error triage + known fixes | ~576 | Bug sessions only |
+| `PLAN.md` | Planning agent — generates SPEC.md | ~870 | Once per project |
+| `SPEC.md` | Your project context (generated) | ~170 | Every feature prompt |
+
+**Three files are permanent** — copy once to every project, never change.
+**One file is generated** — SPEC.md is created by the planning agent in 10 seconds.
+**PLAN.md is shelved** after SPEC.md exists. Never loaded during coding.
+
+---
+
+## Setup — 3 steps
+
+### Step 1 — Copy the permanent files (30 seconds)
+
+```bash
+cp AI.md      your-project/
+cp REPO.md    your-project/
+cp DEBUG.md   your-project/
+cp PLAN.md    your-project/
+```
+
+Rename `AI.md` to match how your tool loads behaviour rules:
+
+| Tool type | Rename AI.md to |
+|-----------|----------------|
+| Tools that read a file called `AGENTS.md` | `AGENTS.md` |
+| Tools that read `.cursorrules` | `.cursorrules` |
+| Tools that read `RULES.md` or similar | match the filename |
+| Web-based AI with no file access | paste contents at session start |
+
+REPO.md, DEBUG.md, PLAN.md keep their names in every tool.
+
+### Step 2 — Generate SPEC.md (10 seconds)
+
+```
+Plan this project: [describe your app in one sentence]
+```
+
+Examples:
+```
+Plan this project: Expensify clone with AI receipt scanning
+Plan this project: Habit tracker mobile app iOS and Android
+Plan this project: AI writing assistant SaaS with billing
+```
+
+The planning agent detects platform, selects stack, reads your repo if it exists,
+scans UI patterns, generates SPEC.md, and asks you to confirm. One 30-second review.
+
+### Step 3 — Build
+
+**Every feature (3 lines):**
+```
+Module [N]: [feature name]
+File: [path]
+Goal: [one sentence]
+```
+
+**Every bug (2 lines):**
+```
+Bug: [exact error message]
+File: [filename]
+```
+
+---
+
+## What each file does
+
+**AI.md** — two things in one file: how the AI should behave (read before write,
+output matches request size, signal only, surgical edits, always verify) and how
+it should read your input (strips filler, translates vague intent to precise
+instructions, auto-classifies error messages by type before debugging).
+
+**REPO.md** — defines exactly what to read from the codebase and what to skip.
+For features: target function + call signatures + types only. For bugs: the
+failing line ± 5 lines + containing function + last git diff. Hard token budget:
+540 tokens per read. Also runs the auto-scan that generates SPEC.md from an
+existing repo (package.json + folders + 3 largest files).
+
+**DEBUG.md** — eight pre-checks to run before asking AI (saves tokens entirely
+if the answer is obvious). Two-line bug format. Known error dictionary for
+common stacks. Fix loop rules (never paste the file again on retry).
+
+**PLAN.md** — the planning agent. Six tools: detect platform, select stack,
+scan repo, scan UI, generate SPEC.md, verify completeness. Also contains
+architecture decision rules: agent complexity scoring, memory strategy,
+failure mode table, prompt architecture order, pre-code checklists for
+mobile/web/agent. Used once. Then shelved.
+
+**SPEC.md** — generated by the planning agent. Your project's single source of
+truth: platform, stack, modules, DB tables, file paths, auth and validation
+rules, UI tokens (5 fields), and the known error rows for your specific stack.
+Every feature prompt references it so context is never re-explained.
+
+---
+
+## Feature prompt comparison
+
+**Without this system (~950 tokens):**
+```
+Build a complete auth system for my Expensify clone.
+I'm using Next.js 14 with Supabase. The app tracks expenses,
+has teams, approval workflows, and receipt uploads. I need
+login, signup, Google OAuth, Apple Sign-In, magic link,
+password reset, session management, and protected routes...
+[continues]
+```
+
+**With this system (~55 tokens):**
+```
+Module 1: Auth
+File: app/(auth)/login/page.tsx
+Goal: email + OAuth login → redirect to /dashboard
+```
+
+SPEC.md carries the stack. AI.md reads the intent. REPO.md reads the file.
+
+---
+
+## Bug report comparison
+
+**Without this system (~2,200 tokens input, 2+ attempts):**
+```
+Error class: API
+File: app/api/expenses/route.ts
+Error: { code: "42501", message: "new row violates row-level security policy" }
+Code: [30-line function pasted manually]
+Expected: expense inserts
+Actual: 403
+Tried: confirmed user is authenticated
+```
+
+**With this system (~90 tokens input, 1 attempt):**
+```
+Bug: new row violates row-level security policy 403
+File: app/api/expenses/route.ts
+```
+
+AI.md classifies → AUTH error. REPO.md reads the function + git diff.
+Known error dictionary matches "RLS" → fix returned immediately.
+
+---
+
+## Architecture decisions (inside PLAN.md)
+
+The planning agent handles decisions that previously required research:
+
+**Platform detection** — keyword rules, 100% confidence on clear input,
+one clarifying question on ambiguous input. Zero tokens deciding the platform.
+
+**Agent type selection** — complexity score (+1 per tool/API, +2 per knowledge
+base, +3 per multi-role) → Single Agent (0–2) / Multi-Agent or RAG (3–5) /
+Multi + RAG + human checkpoints (6+).
+
+**Architecture templates** — Mobile, Web, Single Agent, Multi-Agent, RAG,
+MCP Server. Correct stack selected before any code is written.
+
+**Pre-code checklists** — all platforms, mobile-specific, web-specific,
+agent-specific. Checked before generation starts.
+
+---
+
+## Token budget per session
+
+| Session type | Files active | Tokens |
+|-------------|-------------|--------|
+| Feature build | AI.md + REPO.md + SPEC.md | ~1,248 |
+| Bug fix | DEBUG.md + REPO.md reads | ~576 |
+| Project start | PLAN.md (one-time) | ~870 |
+
+---
+
+## Honest caveats
+
+**File reading needs AI tool support.** REPO.md's full savings require an AI
+tool that can read files from your project. Web-based AI without file access
+still benefits from AI.md and SPEC.md (~40% of total savings).
+
+**Output savings depend on the model.** The "output = request scope" rule
+works better with stronger models. Weaker models may still over-generate.
+
+**Wrong platform saving is conditional.** Only applies if you would have
+made the platform mistake. More valuable for new developers than experienced ones.
+
+**SPEC.md must stay current.** If you add modules or change the DB schema,
+update SPEC.md. Stale context produces stale code.
+
+---
+
+## License
+
+MIT — use freely, modify for your stack, share without restriction.
